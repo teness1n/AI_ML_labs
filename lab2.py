@@ -5,6 +5,8 @@ from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import r2_score
 
+# датасет Fish market https://www.kaggle.com/datasets/vipullrathod/fish-market
+
 df = pd.read_csv('Fish.csv')
 df = df[df['Weight'] > 0]
 

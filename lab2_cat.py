@@ -1,46 +1,36 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, confusion_matrix, precision_score, recall_score, f1_score, classification_report
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# датасет mushrooms https://www.kaggle.com/datasets/uciml/mushroom-classification
 
 df = pd.read_csv('mushrooms.csv')
 
-X = df.drop('class', axis=1)
-y = df['class'].map({'e': 0, 'p': 1})
+df['is_edible'] = (df['class'] == 'e').astype(int)
+df = df.drop('class', axis=1)
 
-X = X.drop(['odor', 'gill-color', 'stalk-root'], axis=1)
+X = pd.get_dummies(df.drop('is_edible', axis=1), drop_first=True)
+y = df['is_edible']
 
-categorical_features = X.columns.tolist()
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
 
-preprocessor = ColumnTransformer(
-    transformers=[('cat', OneHotEncoder(drop='first', sparse_output=False), categorical_features)]
-)
+model = LogisticRegression(max_iter=1000, random_state=42)
+model.fit(X_train, y_train)
 
-pipeline = Pipeline([
-    ('preprocessor', preprocessor),
-    ('scaler', StandardScaler(with_mean=False)),
-    ('classifier', LogisticRegression(max_iter=1000, random_state=42))
-])
+y_pred = model.predict(X_test)
 
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-pipeline.fit(X_train, y_train)
+print(f"Accuracy = {accuracy_score(y_test, y_pred):.3f}")
 
-y_pred = pipeline.predict(X_test)
+print(classification_report(y_test, y_pred, target_names=['ядовитый', 'съедобный']))
 
-accuracy = accuracy_score(y_test, y_pred)
-precision = precision_score(y_test, y_pred)
-recall = recall_score(y_test, y_pred)
-f1 = f1_score(y_test, y_pred)
-
-print(f"Accuracy: {accuracy:.4f}")
-print(f"Precision: {precision:.4f}")
-print(f"Recall: {recall:.4f}")
-print(f"F1-score: {f1:.4f}")
-print("\nConfusion Matrix:")
-print(confusion_matrix(y_test, y_pred))
-print("\nClassification Report:")
-print(classification_report(y_test, y_pred))
+cm = confusion_matrix(y_test, y_pred)
+plt.figure(figsize=(4, 3))
+sns.heatmap(cm, annot=True, fmt='d', cmap='bwr')
+plt.title('Confusion matrix')
+plt.ylabel('True label')
+plt.xlabel('Predicted label')
+plt.show()
